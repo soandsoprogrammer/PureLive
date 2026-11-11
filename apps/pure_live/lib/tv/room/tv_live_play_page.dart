@@ -11,6 +11,7 @@ import 'package:live_ui/live_ui.dart';
 import 'package:pure_live/app/music_player.dart';
 import 'package:pure_live/app/network.dart';
 import 'package:pure_live/app/services.dart';
+import 'package:pure_live/app/ui_mode.dart';
 import 'package:pure_live/features/live_play/layout/room_panel.dart';
 import 'package:pure_live/features/live_play/logic/background_playback.dart';
 import 'package:pure_live/features/live_play/logic/room_controller.dart';
@@ -368,6 +369,21 @@ class TvLivePlayPageState extends ConsumerState<TvLivePlayPage> {
     };
   }
 
+  void _toggleDanmaku() {
+    _touch();
+    final settings = ref.read(storeProvider).settings;
+    unawaited(settings.set(Settings.enableDanmakuDisplay, !settings.get(Settings.enableDanmakuDisplay)));
+  }
+
+  Future<void> _stepVolume(double amount) async {
+    final controller = _controller;
+    if (controller == null || _blocked) return;
+    await controller.setVolume(controller.volume + amount, save: true);
+    if (mounted && identical(controller, _controller)) {
+      AppNavigator.toast('${i18n('volume')} ${(controller.volume * 100).round()}%');
+    }
+  }
+
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final key = event.logicalKey;
@@ -381,6 +397,24 @@ class TvLivePlayPageState extends ConsumerState<TvLivePlayPage> {
     }
     // The settings walk by focus; Back closes them.
     if (_settings || _superChatPanel) return KeyEventResult.ignored;
+    if (isHandheldBuild) {
+      switch (key) {
+        case LogicalKeyboardKey.f6:
+        case LogicalKeyboardKey.f7:
+          switchBy(key == LogicalKeyboardKey.f6 ? -1 : 1);
+          return KeyEventResult.handled;
+        case LogicalKeyboardKey.f8:
+          _openPanel();
+          return KeyEventResult.handled;
+        case LogicalKeyboardKey.f9:
+          _toggleDanmaku();
+          return KeyEventResult.handled;
+        case LogicalKeyboardKey.f10:
+        case LogicalKeyboardKey.f11:
+          unawaited(_stepVolume(key == LogicalKeyboardKey.f10 ? -0.05 : 0.05));
+          return KeyEventResult.handled;
+      }
+    }
     final up = key == LogicalKeyboardKey.arrowUp || key == LogicalKeyboardKey.channelUp;
     final down = key == LogicalKeyboardKey.arrowDown || key == LogicalKeyboardKey.channelDown;
     if (up || down) {
@@ -632,16 +666,7 @@ class TvLivePlayPageState extends ConsumerState<TvLivePlayPage> {
                               onQuality: () => unawaited(_pickQuality()),
                               onLine: () => unawaited(_pickLine()),
                               onGain: () => unawaited(_pickGain()),
-                              onDanmaku: () {
-                                _touch();
-                                final settings = ref.read(storeProvider).settings;
-                                unawaited(
-                                  settings.set(
-                                    Settings.enableDanmakuDisplay,
-                                    !settings.get(Settings.enableDanmakuDisplay),
-                                  ),
-                                );
-                              },
+                              onDanmaku: _toggleDanmaku,
                               onFollow: () => unawaited(_toggleFollow(followed: followed.data ?? false)),
                               onRefresh: () {
                                 _touch();

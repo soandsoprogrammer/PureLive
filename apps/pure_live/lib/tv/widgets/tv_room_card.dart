@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:live_ui/live_ui.dart';
+import 'package:pure_live/app/ui_mode.dart';
 import 'package:pure_live/i18n/i18n.dart';
 import 'package:pure_live/shared/rooms/room_texts.dart';
 import 'package:pure_live/tv/tv_theme.dart';
@@ -134,7 +135,22 @@ class TvRoomCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                  if (data.isReplay || mark.isNotEmpty)
+                  if (isHandheldBuild && data.isLive && !data.isReplay)
+                    Positioned(
+                      right: scale.px(8),
+                      top: scale.px(8),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: const Color(0xffd93440),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: scale.px(8), vertical: scale.px(4)),
+                          child: Text(i18n('tv_mode_live'), style: scale.font(TvTextSize.small, color: Colors.white)),
+                        ),
+                      ),
+                    )
+                  else if (data.isReplay || mark.isNotEmpty)
                     Positioned(
                       right: scale.px(8),
                       top: scale.px(8),
@@ -201,6 +217,19 @@ class TvRoomCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (isHandheldBuild && focused) ...[
+                    SizedBox(width: scale.px(6)),
+                    DecoratedBox(
+                      decoration: BoxDecoration(color: palette.accent, borderRadius: BorderRadius.circular(30)),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: scale.px(10), vertical: scale.px(5)),
+                        child: Text(
+                          'Ⓐ  ${i18n('handheld_watch')}',
+                          style: scale.font(TvTextSize.small, color: palette.onAccent),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

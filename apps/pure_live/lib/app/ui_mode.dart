@@ -3,6 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:live_store/live_store.dart';
 
+/// Whether this Windows build uses the handheld layout by default.
+bool get isHandheldBuild =>
+    defaultTargetPlatform == TargetPlatform.windows && const bool.fromEnvironment('PURE_LIVE_HANDHELD');
+
 /// The interfaces the app has (M14.1): the phone and desktop one (3.x), and
 /// the TV one (pure_live_TV's look and remote control).
 enum UiMode {
@@ -21,7 +25,7 @@ enum UiMode {
   /// Whether this choice shows the TV interface on a device that
   /// [television] or not.
   bool showsTv({required bool television}) => switch (this) {
-    auto => television,
+    auto => television || isHandheldBuild,
     phone => false,
     tv => true,
   };

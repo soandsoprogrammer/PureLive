@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pure_live/app/ui_mode.dart';
 import 'package:live_core/live_core.dart';
 import 'package:live_player/live_player.dart';
 import 'package:live_ui/live_ui.dart';
@@ -358,7 +359,10 @@ class TvRoomControls extends StatelessWidget {
             ),
           ),
           SizedBox(height: scale(16)),
-          Text(i18n('tv_room_keys_hint'), style: scale.style(17, color: OnVideoColors.secondary)),
+          Text(
+            i18n(isHandheldBuild ? 'handheld_room_keys' : 'tv_room_keys_hint'),
+            style: scale.style(17, color: OnVideoColors.secondary),
+          ),
         ],
       ),
     );

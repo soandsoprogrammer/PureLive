@@ -1,13 +1,14 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:live_store/live_store.dart';
 import 'package:live_ui/live_ui.dart';
 import 'package:pure_live/app/music_player.dart';
 import 'package:pure_live/app/services.dart';
+import 'package:pure_live/app/ui_mode.dart';
 import 'package:pure_live/features/home/home_menu.dart';
 import 'package:pure_live/features/live_play/logic/predictive_back.dart';
 import 'package:pure_live/features/version/update_feed.dart';
@@ -275,7 +276,7 @@ class _TvHomePageState extends ConsumerState<TvHomePage> with WidgetsBindingObse
       hidden: settings.get(Settings.tvMenuHidden),
       mode: TvMode.of(settings.get(Settings.tvMode)),
     );
-    if (!shown.contains(_pane)) {
+    if (!isHandheldBuild && !shown.contains(_pane)) {
       _pane = shown.first;
       _visited.add(_pane);
     }
@@ -447,6 +448,7 @@ class _TvHomePageState extends ConsumerState<TvHomePage> with WidgetsBindingObse
       _pane = pane;
       _visited.add(pane);
     });
+    if (isHandheldBuild) _menuNode(pane).requestFocus();
     // A loading placeholder has no target. Resume only when content notifies
     // readiness, while this destination and the user's entry intent still own it.
     _requestEntry();
@@ -686,28 +688,118 @@ class _TvHomePageState extends ConsumerState<TvHomePage> with WidgetsBindingObse
       },
       child: Scaffold(
         backgroundColor: TvTheme.pageOf(context),
-        body: TvBackground(
-          // One tree for both layouts, so switching keeps the pages: always
-          // expanded, the page sits beside the menu; else the rail opens over
-          // the page, which stays put and dims.
-          child: Stack(
-            children: [
-              Positioned.fill(left: alwaysExpanded ? expandedWidth : railWidth, child: page),
-              if (_menuFocused && !alwaysExpanded)
-                Positioned.fill(
-                  left: railWidth,
-                  child: IgnorePointer(
-                    child: ColoredBox(
-                      key: const ValueKey('tv-home-menu-scrim'),
-                      color: palette.background.withValues(alpha: 0.6),
-                    ),
+        body: isHandheldBuild
+            ? _handheld(page)
+            : TvBackground(
+                // One tree for both layouts, so switching keeps the pages: always
+                // expanded, the page sits beside the menu; else the rail opens over
+                // the page, which stays put and dims.
+                child: Stack(
+                  children: [
+                    Positioned.fill(left: alwaysExpanded ? expandedWidth : railWidth, child: page),
+                    if (_menuFocused && !alwaysExpanded)
+                      Positioned.fill(
+                        left: railWidth,
+                        child: IgnorePointer(
+                          child: ColoredBox(
+                            key: const ValueKey('tv-home-menu-scrim'),
+                            color: palette.background.withValues(alpha: 0.6),
+                          ),
+                        ),
+                      ),
+                    Positioned(left: 0, top: 0, bottom: 0, child: menu),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+
+  static const List<TvPane> _handheldTabs = [TvPane.favorites, TvPane.popular, TvPane.areas, TvPane.search];
+
+  Widget _handheld(Widget page) {
+    const mint = Color(0xff4ff2ba);
+    const scheme = ColorScheme.dark(
+      primary: mint,
+      onPrimary: Color(0xff071811),
+      surface: Color(0xff10171e),
+      onSurface: Color(0xfff2f5f7),
+    );
+    final scale = TvScale.of(context);
+    return TvTheme(
+      palette: TvPalette.of(scheme),
+      zoom: false,
+      child: TvBackground(
+        child: CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.f6): () => _stepHandheldTab(-1),
+            const SingleActivator(LogicalKeyboardKey.f7): () => _stepHandheldTab(1),
+            const SingleActivator(LogicalKeyboardKey.f8): () => _select(TvPane.search),
+          },
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: scale.px(28)),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.play_arrow_rounded, color: scheme.onSurface),
+                    SizedBox(width: scale.px(8)),
+                    Text(i18n('app_name'), style: scale.font(TvTextSize.body, color: scheme.onSurface)),
+                    const Spacer(),
+                    for (final pane in _handheldTabs) _handheldTab(pane, mint),
+                    const Spacer(),
+                    _handheldTab(TvPane.settings, mint),
+                  ],
+                ),
+                const Divider(height: 1),
+                Expanded(child: page),
+                const Divider(height: 1),
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: scale.px(12)),
+                  child: Wrap(
+                    spacing: scale.px(28),
+                    alignment: WrapAlignment.center,
+                    children: [
+                      Text('Ⓐ  ${i18n('handheld_watch')}'),
+                      Text('Ⓑ  ${i18n('handheld_back')}'),
+                      Text('Ⓧ  ${i18n('handheld_search')}'),
+                      Text('LB / RB  ${i18n('handheld_switch_tabs')}'),
+                    ],
                   ),
                 ),
-              Positioned(left: 0, top: 0, bottom: 0, child: menu),
-            ],
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  void _stepHandheldTab(int step) {
+    final current = _handheldTabs.indexOf(_pane);
+    final next = (current < 0 ? 0 : current + step) % _handheldTabs.length;
+    _select(_handheldTabs[next]);
+  }
+
+  Widget _handheldTab(TvPane pane, Color accent) {
+    final selected = pane == _pane;
+    return TextButton(
+      focusNode: _menuNode(pane),
+      autofocus: selected,
+      style: TextButton.styleFrom(
+        foregroundColor: selected ? accent : const Color(0xffe4e9ee),
+        minimumSize: const Size(64, 54),
+      ),
+      onPressed: () => _select(pane),
+      child: pane == TvPane.settings
+          ? Icon(Icons.settings_outlined, semanticLabel: i18n(pane.labelKey))
+          : Container(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: selected ? accent : Colors.transparent, width: 3)),
+              ),
+              child: Text(i18n(pane.labelKey)),
+            ),
     );
   }
 

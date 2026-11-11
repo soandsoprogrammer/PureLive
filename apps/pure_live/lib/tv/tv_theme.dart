@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:live_ui/live_ui.dart';
+import 'package:pure_live/app/ui_mode.dart';
 
 // The TV look (docs/A-界面设计/A17-电视界面/A17.1-电视设计系统和通用组件): the phone's dark colour roles seeded
 // with the user's theme colour (choice A2), sizes drafted on the 960 x 540
@@ -70,7 +71,7 @@ final class TvPalette {
   Color get divider => scheme.outlineVariant;
 
   /// The focus ring (near white, the same on every theme colour).
-  Color get focusRing => TvColors.focusRing;
+  Color get focusRing => isHandheldBuild ? accent : TvColors.focusRing;
 
   @override
   bool operator ==(Object other) => other is TvPalette && other.scheme == scheme;

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:live_core/live_core.dart';
 import 'package:live_store/live_store.dart';
 import 'package:pure_live/app/services.dart';
+import 'package:pure_live/app/ui_mode.dart';
 import 'package:pure_live/shared/rooms/room_cards.dart';
 import 'package:pure_live/tv/tv_navigation.dart';
 import 'package:pure_live/tv/tv_theme.dart';
@@ -109,7 +110,7 @@ class TvRoomGridState extends ConsumerState<TvRoomGrid> {
     final scale = TvScale.of(context);
     final policy = watchAudiencePolicy(ref);
     final followed = ref.watch(followKeysProvider).value ?? const <String>{};
-    final columns = tvRoomColumns(watchSetting(ref, Settings.textScaleFactor));
+    final columns = isHandheldBuild ? 3 : tvRoomColumns(watchSetting(ref, Settings.textScaleFactor));
     final crossSpacing = scale(watchSetting(ref, Settings.crossAxisSpacing) + 26);
     final mainSpacing = scale(watchSetting(ref, Settings.mainAxisSpacing) + 26);
     return LayoutBuilder(

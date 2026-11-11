@@ -7,6 +7,7 @@ import 'package:live_core/live_core.dart';
 import 'package:live_store/live_store.dart';
 import 'package:live_ui/live_ui.dart';
 import 'package:pure_live/app/services.dart';
+import 'package:pure_live/app/ui_mode.dart';
 import 'package:pure_live/features/favorite/favorite_controller.dart';
 import 'package:pure_live/features/favorite/favorite_rules.dart';
 import 'package:pure_live/i18n/i18n.dart';
@@ -171,6 +172,14 @@ class _TvFavoritesPaneState extends ConsumerState<TvFavoritesPane> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (isHandheldBuild && _group == FollowGroup.live)
+              Padding(
+                padding: EdgeInsets.only(top: scale.px(14), bottom: scale.px(6)),
+                child: Text(
+                  i18n('live'),
+                  style: scale.font(28, weight: FontWeight.w700, color: palette.text),
+                ),
+              ),
             Row(
               children: [
                 Flexible(
