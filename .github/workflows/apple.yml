@@ -35,7 +35,7 @@ defaults:
 jobs:
   apple:
     name: Build macOS & iOS
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -55,7 +55,12 @@ jobs:
         run: |
           set -euo pipefail
           if [ -f tools/toolchain/apple.sh ]; then
-            bash tools/toolchain/apple.sh || echo "::warning::tools/toolchain/apple.sh skipped; using runner default Xcode"
+            bash tools/toolchain/apple.sh || {
+              echo "::warning::tools/toolchain/apple.sh skipped; selecting newest Xcode"
+              ls -d /Applications/Xcode*.app
+              latest_xcode=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+              sudo xcode-select --switch "$latest_xcode/Contents/Developer"
+            }
           fi
           xcodebuild -version
 
