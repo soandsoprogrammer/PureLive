@@ -35,7 +35,7 @@ defaults:
 jobs:
   apple:
     name: Build macOS & iOS
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -75,6 +75,11 @@ jobs:
           set -euo pipefail
           flutter --version
           flutter pub get --enforce-lockfile
+          sdk_major=$(xcrun --sdk macosx --show-sdk-version | cut -d. -f1)
+          if [ "$sdk_major" -lt 26 ]; then
+            echo "::warning::macOS SDK $sdk_major < 26; patching connectivity_plus isUltraConstrained for Xcode 16 compatibility"
+            find "${PUB_CACHE:-$HOME/.pub-cache}" -path '*connectivity_plus*/PathMonitorConnectivityProvider.swift' -exec sed -i '' 's/if #available(macOS 26.0, \*), path.isUltraConstrained {/if false {/g' {} +
+          fi
           if [[ "${{ github.event_name == 'push' || inputs.macos }}" == "true" ]]; then
             bash tools/ffmpeg_kit/fetch.sh macos
           fi
